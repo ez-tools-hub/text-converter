@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Text Case Converter & Word Counter</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #111318;
+    --surface:   #1a1d24;
+    --surface2:  #22262f;
+    --border:    #2e3340;
+    --text:      #f0f2f7;
+    --muted:     #7c8399;
+    --blue:      #3b82f6;
+    --blue-dim:  rgba(59,130,246,0.12);
+    --blue-glow: rgba(59,130,246,0.22);
+    --green:     #22c55e;
+    --radius:    12px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+
+  .ad-slot {
+    width: 100%;
+    min-height: 90px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 16px 0;
+  }
+
+  header {
+    padding: 44px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--blue-dim);
+    border: 1px solid rgba(59,130,246,0.25);
+    color: var(--blue);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+  }
+
+  .eyebrow-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--blue);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.35; }
+  }
+
+  header h1 {
+    font-size: clamp(22px, 4.5vw, 32px);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  header h1 span { color: var(--blue); }
+
+  header p {
+    font-size: 14px;
+    color: var(--muted);
+    max-width: 480px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .card-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 220px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    line-height: 1.7;
+    padding: 14px 16px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  textarea::placeholder { color: var(--muted); }
+
+  textarea:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-glow);
+  }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+  }
+
+  .btn:hover {
+    background: var(--blue-dim);
+    border-color: rgba(59,130,246,0.4);
+    color: #93c5fd;
+  }
+
+  .btn:active { transform: scale(0.97); }
+
+  .btn-primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+  }
+
+  .btn-clear { color: var(--muted); }
+
+  .btn-clear:hover {
+    background: rgba(239,68,68,0.1);
+    border-color: rgba(239,68,68,0.3);
+    color: #f87171;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+  }
+
+  .stat-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: rgba(59,130,246,0.3); }
+
+  .stat-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-value.highlight { color: var(--blue); }
+
+  .copy-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .result-preview {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--muted);
+    min-height: 42px;
+    font-style: italic;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .result-preview.has-content {
+    color: var(--text);
+    font-style: normal;
+  }
+
+  #copyBtn.copied {
+    background: rgba(34,197,94,0.12);
+    border-color: rgba(34,197,94,0.4);
+    color: var(--green);
+  }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: #3e4455;
+    padding-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- AdSense Code Place -->
+  <div class="ad-slot">Advertisement</div>
+
+  <header>
+    <div class="eyebrow"><span class="eyebrow-dot"></span>Free Productivity Tool</div>
+    <h1>Smart Text <span>Case Converter</span><br>&amp; Word Counter</h1>
+    <p>Paste any text, convert case instantly, and track characters &amp; words in real time — no account needed.</p>
+  </header>
+
+  <div class="card">
+    <div class="card-label">Your Text</div>
+    <textarea id="inputBox" placeholder="Paste or type your text here…" oninput="update()" spellcheck="false"></textarea>
+
+    <div class="actions">
+      <button class="btn" onclick="convertCase('upper')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 L9 4 L14 20"/><path d="M6 14 h6"/><path d="M17 20 L17 8 M14 8 h6"/></svg>
+        UPPERCASE
+      </button>
+      <button class="btn" onclick="convertCase('lower')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M12 11 v9"/><path d="M16 11 a4 4 0 1 1 0 8"/></svg>
+        lowercase
+      </button>
+      <button class="btn" onclick="convertCase('title')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7 h4 M6 7 v10"/><path d="M13 7 h7 M16.5 7 v10"/><path d="M13 12 h5"/></svg>
+        Title Case
+      </button>
+      <button class="btn btn-clear" onclick="clearAll()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11 v6 M14 11 v6"/></svg>
+        Clear
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Live Statistics</div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Word Count</div>
+        <div class="stat-value highlight" id="statWords">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Characters</div>
+        <div class="stat-value" id="statChars">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">No Spaces</div>
+        <div class="stat-value" id="statCharsNoSpace">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sentences</div>
+        <div class="stat-value" id="statSentences">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Paragraphs</div>
+        <div class="stat-value" id="statParagraphs">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Read Time</div>
+        <div class="stat-value" id="statReadTime" style="font-size:20px;padding-top:5px;">—</div>
+      </div>
+    </div>
+
+    <div class="copy-row">
+      <div class="result-preview" id="resultPreview">Converted text will appear here…</div>
+      <button class="btn btn-primary" id="copyBtn" onclick="copyText()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <span id="copyLabel">Copy Text</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- AdSense Code Place -->
+  <div class="ad-slot">Advertisement</div>
+
+  <footer>Smart Text Case Converter &amp; Word Counter &mdash; Free, private, runs entirely in your browser.</footer>
+
+</div>
+
+<script>
+  const inputBox       = document.getElementById('inputBox');
+  const statWords      = document.getElementById('statWords');
+  const statChars      = document.getElementById('statChars');
+  const statCharsNoSp  = document.getElementById('statCharsNoSpace');
+  const statSentences  = document.getElementById('statSentences');
+  const statParagraphs = document.getElementById('statParagraphs');
+  const statReadTime   = document.getElementById('statReadTime');
+  const resultPreview  = document.getElementById('resultPreview');
+  const copyBtn        = document.getElementById('copyBtn');
+  const copyLabel      = document.getElementById('copyLabel');
+
+  function update() {
+    const text = inputBox.value;
+    const trimmed = text.trim();
+
+    const chars      = text.length;
+    const charsNoSp  = text.replace(/\s/g, '').length;
+    const words      = trimmed === '' ? 0 : trimmed.split(/\s+/).filter(w => w.length > 0).length;
+    const sentences  = trimmed === '' ? 0 : Math.max((trimmed.match(/[^.!?]+[.!?]+/g) || []).length, trimmed.length > 0 ? 1 : 0);
+    const paragraphs = trimmed === '' ? 0 : Math.max(trimmed.split(/\n\s*\n/).filter(p => p.trim().length > 0).length, trimmed.length > 0 ? 1 : 0);
+    const readSec    = Math.ceil(words / 200 * 60);
+
+    statWords.textContent      = words.toLocaleString();
+    statChars.textContent      = chars.toLocaleString();
+    statCharsNoSp.textContent  = charsNoSp.toLocaleString();
+    statSentences.textContent  = sentences.toLocaleString();
+    statParagraphs.textContent = paragraphs.toLocaleString();
+
+    if (words === 0) {
+      statReadTime.textContent = '—';
+    } else if (readSec < 60) {
+      statReadTime.textContent = readSec + 's';
+    } else {
+      const m = Math.floor(readSec / 60), s = readSec % 60;
+      statReadTime.textContent = s > 0 ? m + 'm ' + s + 's' : m + 'm';
+    }
+
+    if (trimmed.length > 0) {
+      resultPreview.textContent = text.length > 80 ? text.slice(0, 80) + '…' : text;
+      resultPreview.classList.add('has-content');
+    } else {
+      resultPreview.textContent = 'Converted text will appear here…';
+      resultPreview.classList.remove('has-content');
+    }
+
+    copyBtn.classList.remove('copied');
+    copyLabel.textContent = 'Copy Text';
+  }
+
+  function toTitleCase(str) {
+    return str.replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+  }
+
+  function convertCase(type) {
+    const text = inputBox.value;
+    if (!text.trim()) return;
+    if (type === 'upper')      inputBox.value = text.toUpperCase();
+    else if (type === 'lower') inputBox.value = text.toLowerCase();
+    else if (type === 'title') inputBox.value = toTitleCase(text);
+    update();
+  }
+
+  function clearAll() {
+    inputBox.value = '';
+    update();
+    inputBox.focus();
+  }
+
+  function copyText() {
+    const text = inputBox.value;
+    if (!text.trim()) return;
+    const done = () => {
+      copyBtn.classList.add('copied');
+      copyLabel.textContent = 'Copied!';
+      setTimeout(() => { copyBtn.classList.remove('copied'); copyLabel.textContent = 'Copy Text'; }, 2200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => { fallback(text); done(); });
+    } else { fallback(text); done(); }
+  }
+
+  function fallback(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch(e) {}
+    document.body.removeChild(ta);
+  }
+</script>
+</body>
+</html>
